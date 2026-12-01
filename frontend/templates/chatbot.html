@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ bot.title }} - Nusantara CRM Assistant{% endblock %}
+{% block top_title %}{{ bot.title }}{% endblock %}
+
+{% block content %}
+<div class="chat-wrap" data-kind="{{ kind }}">
+    <div class="chat-messages" id="messages">
+        <div class="chat-hero" id="hero">
+            <h1>{{ bot.hero }}</h1>
+            <p>{{ bot.subtitle }}</p>
+        </div>
+    </div>
+    <form class="chat-input" id="chat-form">
+        <textarea id="chat-text" rows="1" placeholder="{{ bot.placeholder }}" autofocus></textarea>
+        <button class="btn btn-primary" type="submit" id="send-btn">Kirim <i class="bi bi-send-fill"></i></button>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<script src="{{ url_for('static', filename='js/chat.js') }}"></script>
+{% endblock %}

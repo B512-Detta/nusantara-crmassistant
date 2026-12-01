@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}🛍️ Nusantara CRM Assistant{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    {% if request.endpoint != 'page_login' %}
+    <nav class="sidebar" id="sidebar">
+        <a href="{{ prefix }}/" class="logo" title="Nusantara CRM Assistant">🛍️</a>
+        <div class="sidebar-nav">
+            {% for item in sidebar_items %}
+            <a href="{{ prefix }}/{{ item.id }}" class="nav-item {{ 'active' if active == item.id else '' }}" data-tip="{{ item.name }}">
+                <i class="bi {{ item.icon }}"></i>
+            </a>
+            {% endfor %}
+        </div>
+        <div class="sidebar-footer" data-tip="{{ current_user }}"><i class="bi bi-person-circle"></i></div>
+    </nav>
+    
+    {% endif %}
+
+    <main class="main-content">
+        <header class="top-bar">
+            <span class="top-title">{% block top_title %}🛍️ Nusantara CRM Assistant{% endblock %}</span>
+            {% if request.endpoint != 'page_login' %}
+            <button class="btn btn-small" style="margin-left:auto" onclick="doLogout()">
+                <i class="bi bi-box-arrow-right"></i> Logout
+            </button>
+            {% endif %}
+        </header>
+        <div class="content-area">
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+
+    <script>
+        const PREFIX = "{{ prefix }}";
+        async function doLogout() {
+            await fetch(PREFIX + "/api/logout", {method: "POST"});
+            window.location.href = PREFIX + "/login";
+        }
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>
