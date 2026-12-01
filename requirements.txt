@@ -1,0 +1,12 @@
+pandas
+numpy
+faker
+scikit-learn
+sqlalchemy
+psycopg[binary]
+python-dotenv
+langchain
+langchain-google-genai
+fastapi
+uvicorn
+openpyxl

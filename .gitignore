@@ -1,0 +1,11 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+node_modules/
+.next/
+*.zip
+# CSV hasil generate (bisa dibuat ulang: python data/generate_dataset.py)
+data/output/*
+!data/output/.gitkeep
