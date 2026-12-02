@@ -58,6 +58,11 @@ def api_logout():
                       json={"session_id": session.get("user", "default")}, timeout=5)
     except Exception:
         pass
+    try:  # hapus memori chat fitur 2
+        requests.post(f"{BACKEND_URL}/api/drop/reset",
+                      json={"session_id": session.get("user", "default")}, timeout=5)
+    except Exception:
+        pass
     session.clear()
     return jsonify({"success": True})
 
@@ -122,6 +127,24 @@ def api_retargeting_chat():
 @app.route(f"{PREFIX}/api/retargeting/history")
 def api_retargeting_history():
     return _backend("GET", "/api/retargeting/history", params={"session_id": session["user"]}, timeout=15)
+
+
+# ── Fitur 2: lead drop ───────────────────────────────────────
+@app.route(f"{PREFIX}/api/drop/chat", methods=["POST"])
+def api_drop_chat():
+    message = ((request.get_json(silent=True) or {}).get("message") or "").strip()
+    return _backend("POST", "/api/drop/chat",
+                    json={"message": message, "session_id": session["user"]}, timeout=180)
+
+
+@app.route(f"{PREFIX}/api/drop/history")
+def api_drop_history():
+    return _backend("GET", "/api/drop/history", params={"session_id": session["user"]}, timeout=15)
+
+
+@app.route(f"{PREFIX}/api/drop/send-wa", methods=["POST"])
+def api_drop_send_wa():
+    return _backend("POST", "/api/drop/send-wa", json=request.get_json(silent=True) or {}, timeout=60)
 
 
 @app.route(f"{PREFIX}/api/export/excel", methods=["POST"])

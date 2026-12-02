@@ -147,6 +147,9 @@
         scrollDown();
     }
 
+    // helper dibagikan ke modul fitur 2 (drop.js)
+    window.ChatKit = { el, renderText, addRow, addUser, addChart, addTable, addExcelButton, addError, scrollDown };
+
     // ── kirim pesan ─────────────────────────────────────────
     let busy = false;
 
@@ -163,7 +166,9 @@
         scrollDown();
 
         try {
-            if (KIND === "retargeting") {
+            if (KIND === "approach" && window.DropUI) {
+                await window.DropUI.send(text, bubble);  // fitur 2: lihat drop.js
+            } else if (KIND === "retargeting") {
                 const resp = await fetch(PREFIX + "/api/retargeting/chat", {
                     method: "POST", headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ message: text }),
@@ -186,6 +191,7 @@
     }
 
     async function loadHistory() {
+        if (KIND === "approach" && window.DropUI) return window.DropUI.loadHistory();
         if (KIND !== "retargeting") return;
         try {
             const resp = await fetch(PREFIX + "/api/retargeting/history");
