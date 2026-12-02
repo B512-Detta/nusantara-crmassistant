@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Login - Nusantara CRM Assistant{% endblock %}
+
+{% block content %}
+<style>
+    .main-content { margin-left: 0 !important; }
+    .top-bar { display: none; }
+</style>
+<div style="max-width:400px; margin:5rem auto">
+    <div style="text-align:center; margin-bottom:2rem">
+        <h1 style="color:var(--primary); font-size:1.7rem; line-height:1.3">🛍️ Nusantara CRM Assistant</h1>
+        <p style="color:var(--text-light)">Login untuk melanjutkan</p>
+    </div>
+
+    <div class="card">
+        <div class="form-group">
+            <label>Username</label>
+            <input type="text" id="username" placeholder="Masukkan username" autofocus>
+        </div>
+        <div class="form-group">
+            <label>Password</label>
+            <input type="password" id="password" placeholder="Masukkan password">
+        </div>
+
+        <div id="login-error" style="display:none; color:var(--danger); font-size:.85rem; margin-bottom:.8rem">
+            <i class="bi bi-exclamation-circle"></i> <span id="error-msg"></span>
+        </div>
+
+        <button class="btn btn-primary" style="width:100%; justify-content:center" onclick="doLogin()" id="login-btn">Login</button>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById("password").addEventListener("keydown", e => { if (e.key === "Enter") doLogin(); });
+
+async function doLogin() {
+    const username = document.getElementById("username").value.trim();
+    const password = document.getElementById("password").value;
+    const errEl = document.getElementById("login-error");
+    const btn = document.getElementById("login-btn");
+    errEl.style.display = "none";
+    btn.disabled = true;
+    try {
+        const resp = await fetch(PREFIX + "/api/login", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({username, password})
+        });
+        const data = await resp.json();
+        if (!data.success) {
+            errEl.style.display = "block";
+            document.getElementById("error-msg").textContent = data.error;
+        } else {
+            window.location.href = PREFIX + "/retargeting";
+        }
+    } catch (err) {
+        errEl.style.display = "block";
+        document.getElementById("error-msg").textContent = "Network error";
+    } finally {
+        btn.disabled = false;
+    }
+}
+</script>
+{% endblock %}

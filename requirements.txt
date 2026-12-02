@@ -10,3 +10,6 @@ langchain-google-genai
 fastapi
 uvicorn
 openpyxl
+requests
+flask
+pytest
