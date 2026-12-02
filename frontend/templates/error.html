@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} - Nusantara CRM Assistant{% endblock %}
+{% block top_title %}Error {{ code }}{% endblock %}
+
+{% block content %}
+<div class="empty-state">
+    <i class="bi bi-shield-lock"></i>
+    <h2>{{ code }}</h2>
+    <p>{{ message }}</p>
+    <a class="btn btn-primary" style="margin-top:1rem" href="{{ prefix }}/">Kembali ke beranda</a>
+</div>
+{% endblock %}

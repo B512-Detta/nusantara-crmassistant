@@ -53,7 +53,7 @@ async function doLogin() {
             errEl.style.display = "block";
             document.getElementById("error-msg").textContent = data.error;
         } else {
-            window.location.href = PREFIX + "/retargeting";
+            window.location.href = data.redirect;
         }
     } catch (err) {
         errEl.style.display = "block";
