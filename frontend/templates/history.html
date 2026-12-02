@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} - Nusantara CRM Assistant{% endblock %}
+{% block top_title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="page-card" data-kind="{{ kind }}" id="history-page">
+    <div class="page-toolbar">
+        <div>
+            <h2>{{ title }}</h2>
+            <p class="muted">Riwayat chat semua user, dikelompokkan per user. Klik nama user untuk membuka.</p>
+        </div>
+        <form class="toolbar-right" id="history-filter">
+            <input type="text" id="h-q" placeholder="Cari pertanyaan / jawaban / user...">
+            <input type="date" id="h-from" title="Dari tanggal">
+            <input type="date" id="h-to" title="Sampai tanggal">
+            <button class="btn btn-primary" type="submit"><i class="bi bi-search"></i> Cari</button>
+        </form>
+    </div>
+    <div id="history-summary" class="muted"></div>
+    <div id="history-groups"><p class="muted">Memuat...</p></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/history.js') }}"></script>
+{% endblock %}

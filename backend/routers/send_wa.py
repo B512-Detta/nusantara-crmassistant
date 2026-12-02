@@ -1,10 +1,11 @@
 """Router kirim promo via WhatsApp (MOCK / simulasi)."""
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
+from backend.services.security import require_internal_key
 from backend.services.wa_sender import read_log, send_wa
 
-router = APIRouter(prefix="/api/drop", tags=["lead-drop"])
+router = APIRouter(prefix="/api/drop", tags=["lead-drop"], dependencies=[Depends(require_internal_key)])
 
 
 class WaItem(BaseModel):

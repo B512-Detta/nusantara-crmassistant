@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Maintenance User - Nusantara CRM Assistant{% endblock %}
+{% block top_title %}Maintenance User{% endblock %}
+
+{% block content %}
+<div class="page-card">
+    <div class="page-toolbar">
+        <div>
+            <h2>Daftar User</h2>
+            <p class="muted">Admin bisa mengakses semua menu. Sales hanya bisa mengakses chatbot.</p>
+        </div>
+        <div class="toolbar-right">
+            <input type="text" id="user-search" placeholder="Cari username / nama...">
+            <button class="btn btn-primary" id="btn-add"><i class="bi bi-plus-lg"></i> Tambah User</button>
+        </div>
+    </div>
+    <div class="data-table">
+        <table>
+            <thead><tr><th>Username</th><th>Nama</th><th>Role</th><th>Status</th><th>Dibuat</th><th style="width:120px">Aksi</th></tr></thead>
+            <tbody id="user-rows"><tr><td colspan="6" class="muted">Memuat...</td></tr></tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal tambah / ubah user -->
+<div class="modal-overlay" id="user-modal" hidden>
+    <form class="modal-box" id="user-form">
+        <div class="modal-header">
+            <span id="modal-title">Tambah User</span>
+            <button type="button" class="modal-close" data-close><i class="bi bi-x-lg"></i></button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label>Username</label>
+                <input type="text" id="f-username" required pattern="[a-zA-Z0-9._\-]{3,32}"
+                       title="3-32 karakter: huruf, angka, titik, minus, garis bawah">
+            </div>
+            <div class="form-group">
+                <label>Nama</label>
+                <input type="text" id="f-nama" required>
+            </div>
+            <div class="form-group">
+                <label>Role</label>
+                <select id="f-role">
+                    <option value="sales">Sales (chatbot saja)</option>
+                    <option value="admin">Admin (semua menu)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Password <span class="muted" id="pw-hint">(minimal 6 karakter)</span></label>
+                <input type="password" id="f-password" minlength="6" autocomplete="new-password">
+            </div>
+            <label class="checkbox-label" id="active-wrap"><input type="checkbox" id="f-active" checked> Aktif</label>
+            <div class="form-error" id="form-error" hidden></div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-small" data-close>Batal</button>
+            <button type="submit" class="btn btn-primary" id="btn-save">Simpan</button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>const CURRENT_USERNAME = {{ current_user.username | tojson }};</script>
+<script src="{{ url_for('static', filename='js/users.js') }}"></script>
+{% endblock %}

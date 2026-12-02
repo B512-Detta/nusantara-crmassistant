@@ -178,15 +178,41 @@
         else render(bubble, data);
     }
 
+    // Riwayat dari Postgres hanya menyimpan teks + filter (sama seperti fitur 1). Tabel & grafik dimuat ulang
+    // dengan menjalankan filternya lagi. Draf pesan WA tidak disimpan: minta lagi di chat bila perlu.
+    function addRerunButton(bubble, answer, filter) {
+        const btn = kit().el("button", "btn btn-small btn-rerun");
+        btn.innerHTML = '<i class="bi bi-table"></i> Tampilkan tabel & grafik';
+        btn.onclick = async () => {
+            btn.disabled = true;
+            btn.textContent = "Memuat...";
+            try {
+                const resp = await fetch(PREFIX + "/api/drop/rerun", {
+                    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ filter }),
+                });
+                const data = await resp.json();
+                if (!resp.ok) throw new Error(data.error || resp.statusText);
+                render(bubble, { ...data, answer });
+            } catch (e) {
+                btn.disabled = false;
+                btn.textContent = "Gagal memuat, coba lagi";
+            }
+        };
+        bubble.appendChild(btn);
+    }
+
     async function loadHistory() {
         try {
             const resp = await fetch(PREFIX + "/api/drop/history");
             if (!resp.ok) return;
             const { history } = await resp.json();
             history.forEach(it => {
-                kit().addUser(it.user);
-                render(kit().addRow("bot"), it);  // riwayat menyimpan respons lengkap (filter, ringkasan, analisis)
+                kit().addUser(it.question);
+                const bubble = kit().addRow("bot");
+                kit().renderText(bubble, it.answer);
+                if (it.filter && it.shown) addRerunButton(bubble, it.answer, it.filter);
             });
+            kit().scrollDown();
         } catch (e) {
             console.warn("Gagal memuat riwayat:", e);
         }

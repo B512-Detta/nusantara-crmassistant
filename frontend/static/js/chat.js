@@ -112,16 +112,19 @@
         bubble.appendChild(btn);
     }
 
+    function appendResults(bubble, rows) {
+        if (!rows || !rows.length) return;
+        const labeled = labeledRows(rows);
+        bubble.appendChild(el("div", "chat-meta", `Menampilkan ${rows.length} customer, diurutkan skor urgensi.`));
+        addChart(bubble, chartCustomers(rows));
+        addTable(bubble, labeled);
+        addExcelButton(bubble, labeled);
+    }
+
     function addRetargetingAnswer(bubble, answer, rows) {
         bubble.textContent = "";
         renderText(bubble, answer);
-        if (rows && rows.length) {
-            const labeled = labeledRows(rows);
-            bubble.appendChild(el("div", "chat-meta", `Menampilkan ${rows.length} customer, diurutkan skor urgensi.`));
-            addChart(bubble, chartCustomers(rows));
-            addTable(bubble, labeled);
-            addExcelButton(bubble, labeled);
-        }
+        appendResults(bubble, rows);
         scrollDown();
     }
 
@@ -190,6 +193,31 @@
         }
     }
 
+    // Riwayat dari Postgres hanya menyimpan teks + filter. Tabel/grafik ditampilkan ulang dengan
+    // menjalankan filternya lagi saat tombol diklik (data bisa sedikit berbeda bila data customer berubah).
+    function addRerunButton(bubble, filter) {
+        const btn = el("button", "btn btn-small btn-rerun");
+        btn.innerHTML = '<i class="bi bi-table"></i> Tampilkan tabel & grafik';
+        btn.onclick = async () => {
+            btn.disabled = true;
+            btn.textContent = "Memuat...";
+            try {
+                const resp = await fetch(PREFIX + "/api/retargeting/rerun", {
+                    method: "POST", headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ filter }),
+                });
+                const data = await resp.json();
+                if (!resp.ok) throw new Error(data.error || resp.statusText);
+                btn.remove();
+                appendResults(bubble, data.rows);
+            } catch (e) {
+                btn.disabled = false;
+                btn.textContent = "Gagal memuat, coba lagi";
+            }
+        };
+        bubble.appendChild(btn);
+    }
+
     async function loadHistory() {
         if (KIND === "approach" && window.DropUI) return window.DropUI.loadHistory();
         if (KIND !== "retargeting") return;
@@ -198,9 +226,12 @@
             if (!resp.ok) return;
             const { history } = await resp.json();
             history.forEach(it => {
-                addUser(it.user);
-                addRetargetingAnswer(addRow("bot"), it.answer, it.rows);
+                addUser(it.question);
+                const bubble = addRow("bot");
+                renderText(bubble, it.answer);
+                if (it.filter && it.shown) addRerunButton(bubble, it.filter);
             });
+            scrollDown();
         } catch (e) {
             console.warn("Gagal memuat riwayat:", e);
         }

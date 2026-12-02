@@ -1,7 +1,8 @@
 """Orkestrasi chatbot lead drop (fitur 2): prompt sales -> agent -> tool cari_lead_drop / analisis_kemiripan / siapkan_promo.
 
-Memakai ulang TempMemory + failover model dari agent fitur 1 (ai/agent.py) lewat subclass; file Reni tidak diubah.
-Memori di RAM: filter terakhir per session (dipakai tool lanjutan untuk mengambil ulang lead yang sama).
+Mengikuti pola agent fitur 1: riwayat percakapan TIDAK disimpan di agent; konteks terakhir (`prev`) dibaca pemanggil
+dari tabel chat_history dan hasilnya disimpan lagi oleh pemanggil (backend/routers/drop_chat.py).
+Satu-satunya yang di RAM: daftar hasil analisis kemiripan terakhir per user (agar "yang paling mirip" konsisten).
 """
 import json
 import re
@@ -10,12 +11,12 @@ from pathlib import Path
 from typing import Optional
 
 import pandas as pd
+from langchain.agents import create_agent
 from langchain_core.messages import AIMessage, HumanMessage
 from langchain_core.tools import StructuredTool
 from pydantic import BaseModel, Field
 
-from ai.agent import RetargetingAgent
-from ai.llm import get_llm
+from ai.llm import get_llm, is_retryable, model_names
 from ai.tools.drop_filter import (
     DISPLAY_COLS, REFERENCE_DATE, DropFilter, describe_filter, search_drop_leads, valid_values,
 )
@@ -48,30 +49,25 @@ def _rows(df: pd.DataFrame, cols: list[str]) -> list[dict]:
     return out.astype(object).where(out.notna(), None).to_dict("records")
 
 
-class DropAgent(RetargetingAgent):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        # hasil analisis kemiripan terakhir per session: {"filter": json, "ranking": [{lead_id, skor_kemiripan, atribut_cocok}]}
+class DropAgent:
+    def __init__(self):
+        # hasil analisis kemiripan terakhir per user: {"filter": json, "ranking": [{lead_id, skor_kemiripan, atribut_cocok}]}
         self._rankings: dict[str, dict] = {}
 
-    def clear_history(self, session_id: str):
-        super().clear_history(session_id)
-        self._rankings.pop(session_id, None)
-
-    def _system_prompt(self, last_filter: str | None) -> str:
+    def _system_prompt(self, last_filter: dict | None) -> str:
         return PROMPT_PATH.read_text(encoding="utf-8").format(
             today=REFERENCE_DATE.isoformat(),
             valid=json.dumps(valid_values(), ensure_ascii=False),
-            last_filter=last_filter or "(belum ada)",
+            last_filter=json.dumps(last_filter, ensure_ascii=False) if last_filter else "(belum ada)",
         )
 
-    def ask(self, question: str, session_id: str = "default") -> dict:
-        """Return {answer, filter, total, rows, summary, analysis, has_promo}."""
-        prev = self.memory.get(session_id)
-        last_filter_json = next((t["filter"] for t in reversed(prev) if t.get("filter")), None)
-        state = {"filter": DropFilter.model_validate_json(last_filter_json) if last_filter_json else None,
+    def ask(self, question: str, username: str, prev: dict | None = None) -> dict:
+        """prev = {question, answer, filter} percakapan terakhir (boleh None).
+        Return {answer, filter, saved_filter, total, rows, summary, analysis, has_promo}."""
+        last_filter = prev.get("filter") if prev else None
+        state = {"filter": DropFilter(**last_filter) if last_filter is not None else None,
                  "fresh": False, "summary": None, "analysis": None, "rows": [], "total": 0, "has_promo": False,
-                 "ranking": self._rankings.get(session_id)}
+                 "ranking": self._rankings.get(username)}
 
         def no_search() -> str:
             return json.dumps({"error": "Belum ada pencarian lead drop. Panggil cari_lead_drop dulu."}, ensure_ascii=False)
@@ -154,40 +150,33 @@ class DropAgent(RetargetingAgent):
         ]
 
         messages = []
-        for t in prev:
-            messages += [HumanMessage(content=t["user"]), AIMessage(content=t["assistant"])]
+        if prev:
+            messages += [HumanMessage(content=prev["question"]), AIMessage(content=prev["answer"])]
         messages.append(HumanMessage(content=question))
 
-        result = self._run_agent_tools(tools, self._system_prompt(last_filter_json), messages)
+        result = self._run_agent_tools(tools, self._system_prompt(last_filter), messages)
         content = result["messages"][-1].content
         answer = (content[0].get("text", "") if isinstance(content, list) else content).strip()
         answer = re.sub(r"\s*\[filter:.*?\]\s*$", "", answer, flags=re.S).strip()
 
         if state["ranking"]:
-            self._rankings[session_id] = state["ranking"]
+            self._rankings[username] = state["ranking"]
         else:
-            self._rankings.pop(session_id, None)
-        f = state["filter"]
-        new_filter = f.model_dump_json(exclude_defaults=True) if f else last_filter_json
-        self.memory.add(session_id, {"user": question, "assistant": answer, "filter": new_filter})
-        fresh = state["fresh"]
-        out = {
+            self._rankings.pop(username, None)
+        f, fresh = state["filter"], state["fresh"]
+        return {
             "answer": answer,
             "filter": describe_filter(f) if (f and fresh) else None,
+            "saved_filter": f.model_dump(mode="json", exclude_defaults=True) if (f and fresh) else None,
             "total": state["total"] if fresh else 0,
             "rows": state["rows"] if fresh else [],
             "summary": state["summary"] if fresh else None,
             "analysis": state["analysis"] if fresh else None,
             "has_promo": state["has_promo"] if fresh else False,
         }
-        self.display.add(session_id, {"user": question, **out})  # riwayat tampilan = respons lengkap
-        return out
 
     def _run_agent_tools(self, tools: list, system_prompt: str, messages: list):
-        """Seperti _run_agent fitur 1, tetapi menerima beberapa tool."""
-        from langchain.agents import create_agent
-        from ai.llm import is_retryable, model_names
-
+        """Jalankan agent dengan beberapa tool; pindah ke model cadangan bila kena kuota/server penuh."""
         last_err = None
         for name in model_names():
             try:
@@ -199,6 +188,13 @@ class DropAgent(RetargetingAgent):
                 if not is_retryable(e):
                     raise
         raise last_err
+
+    def rerun(self, filter_: dict) -> dict:
+        """Jalankan ulang filter tersimpan -> baris tabel + ringkasan (untuk menampilkan riwayat), tanpa LLM."""
+        f = DropFilter(**filter_)
+        _, shown, summary = search_drop_leads(f)
+        return {"filter": describe_filter(f), "total": summary.get("total", 0),
+                "rows": _rows(shown, DISPLAY_COLS), "summary": summary}
 
 
 drop_agent = DropAgent()
