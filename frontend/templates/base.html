@@ -8,19 +8,30 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script>if (localStorage.getItem("sidebarOpen") !== "0") document.documentElement.classList.add("sidebar-open");</script>
 </head>
 <body>
-    {% if request.endpoint != 'page_login' %}
+    {% if current_user and request.endpoint != 'page_login' %}
     <nav class="sidebar" id="sidebar">
-        <a href="{{ prefix }}/" class="logo" title="Nusantara CRM Assistant">🛍️</a>
+        <div class="sidebar-top">
+            <button type="button" class="sidebar-toggle" id="sidebar-toggle" data-tip="Buka menu" aria-label="Buka atau tutup menu">
+                <i class="bi bi-layout-sidebar-inset"></i>
+            </button>
+            <a href="{{ prefix }}/" class="logo nav-label" title="Nusantara CRM Assistant">🛍️ Nusantara CRM Assistant</a>
+        </div>
         <div class="sidebar-nav">
             {% for item in sidebar_items %}
             <a href="{{ prefix }}/{{ item.id }}" class="nav-item {{ 'active' if active == item.id else '' }}" data-tip="{{ item.name }}">
-                <i class="bi {{ item.icon }}"></i>
+                <i class="bi {{ item.icon }}"></i><span class="nav-label">{{ item.name }}</span>
             </a>
             {% endfor %}
         </div>
-        <div class="sidebar-footer" data-tip="{{ current_user }}"><i class="bi bi-person-circle"></i></div>
+        <div class="sidebar-bottom">
+            <div class="sidebar-footer" data-tip="{{ current_user.nama }} ({{ current_user.role }})">
+                <i class="bi bi-person-circle"></i>
+                <span class="nav-label footer-text"><strong>{{ current_user.nama }}</strong><small>{{ current_user.role }}</small></span>
+            </div>
+        </div>
     </nav>
     
     {% endif %}
@@ -28,8 +39,9 @@
     <main class="main-content">
         <header class="top-bar">
             <span class="top-title">{% block top_title %}🛍️ Nusantara CRM Assistant{% endblock %}</span>
-            {% if request.endpoint != 'page_login' %}
-            <button class="btn btn-small" style="margin-left:auto" onclick="doLogout()">
+            {% if current_user and request.endpoint != 'page_login' %}
+            <span class="user-chip" style="margin-left:auto"><i class="bi bi-person"></i> {{ current_user.nama }} <span class="role-badge role-{{ current_user.role }}">{{ current_user.role }}</span></span>
+            <button class="btn btn-small" onclick="doLogout()">
                 <i class="bi bi-box-arrow-right"></i> Logout
             </button>
             {% endif %}
@@ -41,6 +53,13 @@
 
     <script>
         const PREFIX = "{{ prefix }}";
+        const toggleBtn = document.getElementById("sidebar-toggle");
+        if (toggleBtn) toggleBtn.dataset.tip = document.documentElement.classList.contains("sidebar-open") ? "Tutup menu" : "Buka menu";
+        if (toggleBtn) toggleBtn.addEventListener("click", () => {
+            const open = document.documentElement.classList.toggle("sidebar-open");
+            localStorage.setItem("sidebarOpen", open ? "1" : "0");
+            toggleBtn.dataset.tip = open ? "Tutup menu" : "Buka menu";
+        });
         async function doLogout() {
             await fetch(PREFIX + "/api/logout", {method: "POST"});
             window.location.href = PREFIX + "/login";
