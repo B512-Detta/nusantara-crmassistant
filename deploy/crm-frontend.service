@@ -1,0 +1,18 @@
+[Unit]
+Description=Nusantara CRM Assistant - web (Flask via gunicorn)
+After=network-online.target crm-backend.service
+Wants=network-online.target
+
+[Service]
+User=crm
+WorkingDirectory=/opt/nusantara-crm/frontend
+# gunicorn, BUKAN `python app.py` (app.py memakai debug=True yang berbahaya di server publik)
+ExecStart=/opt/nusantara-crm/.venv/bin/gunicorn web:app --bind 127.0.0.1:5000 --workers 2 --threads 4 --timeout 200
+Restart=always
+RestartSec=3
+Environment=PYTHONUNBUFFERED=1
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
