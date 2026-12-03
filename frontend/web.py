@@ -209,6 +209,27 @@ def api_export_excel():
 @app.route(f"{PREFIX}/api/export/email", methods=["POST"])
 def api_export_email():
     return _backend("POST", "/api/export/email", json=request.get_json(silent=True) or {}, timeout=60)
+# ── API: chatbot lead drop / approach (semua role) ────────────
+@app.route(f"{PREFIX}/api/drop/chat", methods=["POST"])
+def api_drop_chat():
+    message = ((request.get_json(silent=True) or {}).get("message") or "").strip()
+    return _backend("POST", "/api/drop/chat",
+                    json={"message": message, "username": current_user()["username"]}, timeout=180)
+
+
+@app.route(f"{PREFIX}/api/drop/history")
+def api_drop_history():
+    return _backend("GET", "/api/drop/history", params={"username": current_user()["username"]}, timeout=15)
+
+
+@app.route(f"{PREFIX}/api/drop/rerun", methods=["POST"])
+def api_drop_rerun():
+    return _backend("POST", "/api/drop/rerun", json=request.get_json(silent=True) or {}, timeout=60)
+
+
+@app.route(f"{PREFIX}/api/drop/send-wa", methods=["POST"])
+def api_drop_send_wa():
+    return _backend("POST", "/api/drop/send-wa", json=request.get_json(silent=True) or {}, timeout=60)
 
 
 # ── API: admin ────────────────────────────────────────────────

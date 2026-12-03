@@ -1,0 +1,18 @@
+[Unit]
+Description=Nusantara CRM Assistant - backend API (FastAPI)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=crm
+WorkingDirectory=/opt/nusantara-crm
+# hanya localhost; 1 worker karena daftar hasil analisis kemiripan disimpan di RAM
+ExecStart=/opt/nusantara-crm/.venv/bin/uvicorn backend.main:app --host 127.0.0.1 --port 8000 --workers 1
+Restart=always
+RestartSec=3
+Environment=PYTHONUNBUFFERED=1
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

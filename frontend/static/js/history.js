@@ -11,6 +11,8 @@
         pengeluaran_min: "Pengeluaran >", last_segment: "Segmen", last_series: "Series", kota: "Kota",
         region: "Region", payment_method: "Pembayaran", lunas_only: "Lunas saja",
         buying_cycle_status: "Buying cycle", propensity_min: "Propensity min", limit: "Limit",
+        last_n_months: "N bulan terakhir", date_from: "Dari", date_to: "Sampai", alasan_drop: "Alasan drop",
+        model_diminati: "Model diminati", sumber_lead: "Sumber lead", rencana_bayar: "Rencana bayar", dealer_code: "Dealer",
     };
 
     const el = (tag, cls, text) => {

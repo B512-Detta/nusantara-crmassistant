@@ -10,7 +10,7 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import DBAPIError, OperationalError
 
-from backend.routers import chat, dashboard, export_excel, history, send_email, users
+from backend.routers import chat, dashboard, export_excel, history, send_email, users, drop_chat, send_wa
 from backend.services import bootstrap
 from backend.services.security import require_internal_key
 
@@ -45,6 +45,8 @@ app.include_router(history.router, dependencies=[Depends(db_ready)])
 app.include_router(dashboard.router, dependencies=[Depends(db_ready)])
 app.include_router(export_excel.router, dependencies=[Depends(require_internal_key)])
 app.include_router(send_email.router, dependencies=[Depends(require_internal_key)])
+app.include_router(drop_chat.router, dependencies=[Depends(db_ready)])
+app.include_router(send_wa.router)  # simulasi, tidak butuh database (API key dicek di router)
 
 
 @app.get("/health")
