@@ -12,6 +12,10 @@
         kota: "Kota", last_series: "Series Terakhir", last_purchase_date: "Tgl Beli Terakhir",
         next_purchase_date: "Perkiraan Beli Lagi", buying_cycle_status: "Buying Cycle",
         propensity: "Propensity", urgency_score: "Skor Urgensi", no_hp: "No HP", dealer_name: "Dealer",
+        ranking: "Ranking", kategori_prioritas: "Prioritas", tujuan_approach: "Tujuan Approach", last_payment_method: "Metode Bayar",
+        umur_motor_tahun: "Umur Motor (th)", sisa_tenor_bulan: "Sisa Tenor (bln)", last_installment: "Cicilan Lama",
+        promo_sebelumnya: "Promo Sebelumnya", estimasi_gaji: "Estimasi Gaji", cicilan_maks: "Cicilan Maks",
+        offering: "Offering", promo_disarankan: "Promo Disarankan",
     };
     const CYCLE_COLORS = { Hot: "#e63946", Medium: "#f4a261", Low: "#4361ee" };
 
@@ -112,6 +116,31 @@
         bubble.appendChild(btn);
     }
 
+    function addEmailButton(bubble, rows) {
+        const btn = el("button", "btn btn-small btn-email");
+        btn.innerHTML = '<i class="bi bi-envelope-fill"></i> Kirim Email';
+        btn.style.marginLeft = "8px";
+        btn.onclick = async () => {
+            const to = prompt("Kirim data (lampiran Excel) ke email (pisahkan dengan koma):");
+            if (!to || !to.trim()) return;
+            btn.disabled = true;
+            try {
+                const resp = await fetch(PREFIX + "/api/export/email", {
+                    method: "POST", headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ to, rows }),
+                });
+                const data = await resp.json().catch(() => ({}));
+                if (!resp.ok) throw new Error(data.error || data.detail || resp.statusText);
+                alert(data.info || "Email terkirim.");
+            } catch (e) {
+                alert("Gagal kirim email: " + e.message);
+            } finally {
+                btn.disabled = false;
+            }
+        };
+        bubble.appendChild(btn);
+    }
+
     function appendResults(bubble, rows) {
         if (!rows || !rows.length) return;
         const labeled = labeledRows(rows);
@@ -119,6 +148,7 @@
         addChart(bubble, chartCustomers(rows));
         addTable(bubble, labeled);
         addExcelButton(bubble, labeled);
+        addEmailButton(bubble, labeled);
     }
 
     function addRetargetingAnswer(bubble, answer, rows) {

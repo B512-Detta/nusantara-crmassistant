@@ -28,6 +28,7 @@ app.secret_key = os.getenv("FRONTEND_SECRET_KEY", "crm-assistant-dev-secret")
 
 # id = path halaman; roles = siapa yang boleh
 MENU = [
+    {"id": "dashboard/drop-leads", "name": "Dashboard Drop Leads", "icon": "bi-speedometer2", "roles": ("admin",)},
     {"id": "users", "name": "Maintenance User", "icon": "bi-people-fill", "roles": ("admin",)},
     {"id": "retargeting", "name": "Chatbot Retargeting", "icon": "bi-envelope-paper-fill", "roles": ("admin", "sales")},
     {"id": "approach", "name": "Chatbot Approach Drop", "icon": "bi-bar-chart-line-fill", "roles": ("admin", "sales")},
@@ -166,6 +167,12 @@ def page_history(kind):
     return render_template("history.html", active=f"history/{kind}", kind=kind, title=HISTORY_TITLES[kind])
 
 
+@app.route(f"{PREFIX}/dashboard/drop-leads")
+@role_required("admin")
+def page_dashboard_drop():
+    return render_template("dashboard_drop.html", active="dashboard/drop-leads")
+
+
 @app.errorhandler(403)
 def forbidden(_):
     return render_template("error.html", code=403, message="Kamu tidak punya akses ke halaman ini."), 403
@@ -199,6 +206,9 @@ def api_export_excel():
     return _backend("POST", "/api/export/excel", json=request.get_json(silent=True) or {}, timeout=60)
 
 
+@app.route(f"{PREFIX}/api/export/email", methods=["POST"])
+def api_export_email():
+    return _backend("POST", "/api/export/email", json=request.get_json(silent=True) or {}, timeout=60)
 # ── API: chatbot lead drop / approach (semua role) ────────────
 @app.route(f"{PREFIX}/api/drop/chat", methods=["POST"])
 def api_drop_chat():
@@ -243,6 +253,18 @@ def api_user(username):
 @role_required("admin")
 def api_history(kind):
     return _backend("GET", f"/api/history/{kind}", params=request.args.to_dict(), timeout=30)
+
+
+@app.route(f"{PREFIX}/api/dashboard/drop-leads")
+@role_required("admin")
+def api_dashboard_drop():
+    return _backend("GET", "/api/dashboard/drop-leads", params=request.args.to_dict(), timeout=60)
+
+
+@app.route(f"{PREFIX}/api/dashboard/drop-leads/options")
+@role_required("admin")
+def api_dashboard_drop_options():
+    return _backend("GET", "/api/dashboard/drop-leads/options", timeout=30)
 
 
 @app.before_request

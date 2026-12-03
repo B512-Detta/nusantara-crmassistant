@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Dashboard Drop Leads - Nusantara CRM Assistant{% endblock %}
+{% block top_title %}Dashboard Drop Leads{% endblock %}
+
+{% block content %}
+<div class="dash">
+    <form class="dash-filter" id="dash-filter">
+        <label><i class="bi bi-calendar3"></i><select id="f-a"></select></label>
+        <span class="dash-vs">VS</span>
+        <label><i class="bi bi-calendar3"></i><select id="f-b"></select></label>
+        <label><i class="bi bi-shop"></i><select id="f-dealer"><option value="">Semua Dealer</option></select></label>
+        <label><i class="bi bi-geo-alt"></i><select id="f-kota"><option value="">Semua Kota</option></select></label>
+    </form>
+    <div id="dash-error" class="error-text"></div>
+
+    <div class="dash-cards" id="dash-cards"></div>
+
+    <div class="dash-grid">
+        <div class="dash-panel dash-wide">
+            <h3><i class="bi bi-exclamation-octagon"></i> Drop per Alasan</h3>
+            <div id="ch-reasons" class="dash-chart"></div>
+            <div id="promo-list" class="dash-promos"></div>
+        </div>
+        <div class="dash-panel">
+            <h3><i class="bi bi-funnel"></i> Drop di Tahap Mana</h3>
+            <div id="ch-funnel" class="dash-chart"></div>
+        </div>
+        <div class="dash-panel">
+            <h3><i class="bi bi-people"></i> Drop per Segmen Umur</h3>
+            <div id="ch-ages" class="dash-chart"></div>
+        </div>
+        <div class="dash-panel dash-wide">
+            <h3><i class="bi bi-shop"></i> Drop per Dealer</h3>
+            <div id="ch-dealers" class="dash-chart dash-chart-tall"></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<script src="{{ url_for('static', filename='js/dashboard_drop.js') }}"></script>
+{% endblock %}
