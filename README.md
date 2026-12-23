@@ -3,29 +3,32 @@
 Asisten CRM berbasis AI untuk tim sales dealer motor (data sintetis, merek fiktif "Nusantara Motor", wilayah Jabodetabek + Bandung).
 Dibuat untuk demo day *Innovation in AIction*.
 
-## Dua fitur
-1. **Retargeting re-purchase** — sales mengetik kriteria (model, periode beli, umur, pekerjaan, pengeluaran) → AI menyaring pelanggan, menghitung skor urgensi → tabel → Excel → email ke cabang.
-2. **Lead drop** — sales menanyakan lead yang drop dalam periode tertentu → tabel/grafik → AI menganalisis kemiripan dengan pelanggan yang akhirnya beli → promo per alasan drop → kirim via WhatsApp.
+**Tech stack:** Python, FastAPI, Flask, LangChain, Google Gemini, PostgreSQL (Supabase), SQLAlchemy, pandas, Plotly.js, Nginx
+
+## Fitur utama
+1. **Retargeting re-purchase** — sales mengetik kriteria (model, periode beli, umur, pekerjaan, pengeluaran) → AI menyaring pelanggan, menghitung skor urgensi → tabel → prioritas + saran penawaran → Excel → email ke cabang.
+2. **Lead drop** — sales menanyakan lead yang drop dalam periode tertentu → tabel/grafik → AI menganalisis kemiripan dengan pelanggan yang akhirnya beli → promo per alasan drop → kirim via WhatsApp (simulasi).
+3. **Dashboard Drop Leads** (admin) — bandingkan dua bulan: conversion, drop rate, alasan drop, tahap terakhir, dealer, dan umur.
 
 ## Alur
 `prompt sales → LLM (filter terstruktur) → SQL ke Postgres → skor urgensi → LLM menjelaskan/menyusun promo → Excel/Email/WA`
 
 ## Struktur folder
-| Folder | Isi | Pemilik |
-|---|---|---|
-| `data/` | generator dataset sintetis, kamus data, data referensi | |
-| `db/` | loader ke Postgres, catatan skema | |
-| `ai/` | prompt, tools (filter→SQL, skor urgensi, lookalike, promo), agent | |
-| `backend/` | API FastAPI (chat, export Excel, email, WA) | |
-| `frontend/` | UI sementara: Flask + HTML/JS biasa (login, sidebar, chat). Rencana Next.js ditunda | |
-| `tests/` | tes skor urgensi dan filter (fitur 1); filter lead drop, promo, kemiripan, WA mock (fitur 2) | |
-| `docs/` | draf submission, diagram, catatan tim | |
+| Folder | Isi |
+|---|---|
+| `data/` | generator dataset sintetis, kamus data, data referensi |
+| `db/` | loader ke Postgres, catatan skema |
+| `ai/` | prompt, agent, tools (filter→SQL, skor urgensi, offering, lookalike, promo) |
+| `backend/` | API FastAPI (auth, user, chat, riwayat, dashboard, export, email, WA) |
+| `frontend/` | UI Flask + HTML/JS |
+| `tests/` | tes skor urgensi, filter lead drop, promo, kemiripan, dan WA mock |
+| `deploy/` | skrip pemasangan di VPS (systemd, Nginx, HTTPS) |
 
 ## Setup lokal
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env        # isi DATABASE_URL dan GOOGLE_API_KEY
+cp .env.example .env        # isi DATABASE_URL, GOOGLE_API_KEY, ADMIN_PASSWORD, FRONTEND_SECRET_KEY, INTERNAL_API_KEY
 python3 data/generate_dataset.py      # opsional: buat ulang CSV (seed 42)
 python3 db/load_to_postgres.py        # muat CSV ke Postgres
 ```
@@ -34,7 +37,7 @@ python3 db/load_to_postgres.py        # muat CSV ke Postgres
 ```bash
 uvicorn backend.main:app --port 8000 --reload   # backend API  -> http://localhost:8000/docs
 python frontend/app.py                          # frontend     -> http://localhost:5000/crm-assistant/  (login: ADMIN_USERNAME / ADMIN_PASSWORD di .env)
-pytest                                          # tes fitur 1 & 2 (tanpa DB/LLM)
+pytest                                          # unit test (tanpa DB/LLM)
 ```
 > Di macOS port 5000 sering dipakai *AirPlay Receiver*. Bila frontend gagal start ("Address already in use"): matikan AirPlay Receiver di
 > System Settings → General → AirDrop & Handoff, atau jalankan `cd frontend && python -c "from web import app; app.run(port=5001, debug=True)"`.
@@ -45,6 +48,7 @@ dari `ADMIN_USERNAME` / `ADMIN_PASSWORD` di `.env` (ganti password setelah login
 
 | Menu | admin | sales |
 |---|---|---|
+| Dashboard Drop Leads | ✅ | ❌ |
 | Maintenance User (CRUD user + role) | ✅ | ❌ |
 | Chatbot Retargeting | ✅ | ✅ |
 | Chatbot Approach Drop | ✅ | ✅ |
@@ -57,11 +61,12 @@ Akses dicek di server (Flask), bukan hanya disembunyikan di sidebar. Frontend ->
 ## Status fitur
 | Fitur | Status |
 |---|---|
-| 1. Retargeting re-purchase | Jalan: agent LangChain (`ai/agent.py`) -> filter -> SQL Postgres -> skor urgensi -> ringkasan + grafik + tabel + Excel |
+| 1. Retargeting re-purchase | Jalan: agent LangChain (`ai/agent.py`) -> filter -> SQL Postgres -> skor urgensi -> prioritas + offering -> ringkasan + grafik + tabel + Excel |
 | Riwayat chat | Disimpan di Postgres (`chat_history`): pertanyaan, jawaban, filter, jumlah hasil. Tabel lama ditampilkan ulang dengan menjalankan filternya lagi. LLM menerima 1 percakapan terakhir sebagai konteks |
 | 2. Lead drop | Jalan: agent (`ai/drop_agent.py`) -> cari lead Drop (SQL aman) -> ringkasan + grafik + tabel + Excel; analisis kemiripan Deal vs Drop (tanpa ML); promo per alasan drop + draf WA; tombol kirim WA (**simulasi**). Riwayat di `chat_history` (`kind='approach'`). Detail di bagian *Fitur 2* |
 | Kirim WA | **Simulasi saja**: dicatat ke `data/output/wa_log.jsonl`, tidak ada WhatsApp sungguhan |
-| Kirim email | Belum (`backend/services/mailer.py` masih TODO) |
+| Dashboard Drop Leads | Jalan (khusus admin) |
+| Kirim email | Jalan: Excel dikirim sebagai lampiran via SMTP. Bila `SMTP_HOST` kosong, hanya **disimulasikan** |
 
 ## Tabel aplikasi (dibuat otomatis oleh backend)
 | Tabel | Isi |
@@ -82,6 +87,10 @@ Untuk menyimpan chat dari chatbot lain cukup panggil `backend.services.chat_stor
 | POST | `/api/retargeting/rerun` | `{filter}` -> baris tabel (untuk riwayat) |
 | GET | `/api/history/{kind}?q=&date_from=&date_to=` | riwayat dikelompokkan per user |
 | POST | `/api/export/excel` | `{rows}` -> file .xlsx |
+| POST | `/api/export/email` | `{to, rows, subject?, message?}` -> kirim Excel lewat email |
+| GET | `/api/dashboard/drop-leads/options` | pilihan bulan, dealer, dan kota |
+| GET | `/api/dashboard/drop-leads?month_a=&month_b=&dealer=&kota=` | angka dashboard (bulan format `YYYY-MM`) |
+| GET | `/health` | cek status backend |
 | POST | `/api/drop/chat` | `{message, username}` -> `{id, answer, filter, total, shown, rows, summary, analysis, has_promo}` |
 | GET | `/api/drop/history?username=` | riwayat chat lead drop dari `chat_history` |
 | POST | `/api/drop/rerun` | `{filter}` -> jalankan ulang pencarian untuk menampilkan tabel & grafik di riwayat |
@@ -107,7 +116,18 @@ Catatan penting:
 - **Kirim WA = simulasi.** `no_hp` data sintetis berawalan 0800 (tidak valid); tidak ada integrasi WhatsApp.
 - **Promo untuk yang mirip:** `siapkan_promo` memakai daftar hasil analisis terakhir (sama persis dengan yang tampil di layar) selama filter tidak berubah.
 
-## Aturan tim
-- Semua data **sintetis**. Jangan taruh data, kode, atau nama merek/perusahaan asli kantor di repo ini.
-- Jangan commit `.env`, password, atau API key.
-- Kerja di branch (`feat/...`), gabung lewat Pull Request, jangan push langsung ke `main`.
+## Offering (asumsi)
+Dataset tidak punya kolom gaji, jadi pengeluaran dipakai sebagai proxy dan dinaikkan per tahun (default 5%). Batas cicilan default 30% dari estimasi tersebut. Angka ini asumsi untuk demo dan bisa diatur lewat `.env` (lihat `ai/tools/offering.py`).
+
+## Deploy
+Panduan pemasangan di VPS Ubuntu: [`deploy/README.md`](deploy/README.md).
+
+## Tim
+| Anggota | Kontribusi |
+|---|---|
+| Bernadetta | Dataset sintetis dan kerangka repo, chatbot lead drop (filter, kemiripan, promo, WA simulasi), skrip deploy |
+| Reni | Chatbot retargeting, antarmuka web, login dan manajemen user, riwayat, dashboard, offering, email |
+| Frisa | Product manager |
+
+## Catatan data
+Semua data **sintetis** dan "Nusantara Motor" adalah merek fiktif.
